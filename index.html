@@ -432,7 +432,7 @@
       }).join("\n\n");
       filename = "observe.txt";
     } else {
-      const rows = recent.map(o => `${new Date(o.timestamp).toLocaleDateString("en-GB")},${fmtTime(o.timestamp)},${o.lens},${o.subtype||"},"${o.text.replace(/"/g,'""')}"`);
+      const rows = recent.map(o => `${new Date(o.timestamp).toLocaleDateString("en-GB")},${fmtTime(o.timestamp)},${o.lens},${o.subtype||""},"${o.text.replace(/"/g,'""')}"`);
       content = ["Date,Time,Lens,Subtype,Text", ...rows].join("\n");
       filename = "observe.csv";
     }
