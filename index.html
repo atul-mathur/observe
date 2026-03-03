@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Observe" />
+  <title>Observe</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #fff; font-family: Georgia, serif; color: #111; -webkit-tap-highlight-color: transparent; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+
+    #app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 80px; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    header { border-bottom: 1px solid #eee; padding: 20px 24px 14px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 18px; letter-spacing: 1px; }
+    .back-btn { font-size: 13px; color: #888; cursor: pointer; background: none; border: none; font-family: inherit; }
+    .header-spacer { width: 50px; }
+
+    .section { padding: 20px 24px 0; }
+    .count-big { font-size: 36px; font-weight: bold; line-height: 1; }
+    .count-label { font-size: 13px; color: #888; margin-top: 4px; }
+
+    .lens-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 24px 0; }
+    .lens-btn { border: 1px solid #ddd; border-radius: 4px; padding: 26px 12px; font-size: 16px; cursor: pointer; background: #fff; text-align: left; font-family: inherit; display: flex; align-items: center; gap: 10px; min-height: 72px; width: 100%; }
+    .lens-icon { font-size: 20px; }
+
+    .section-title { font-size: 11px; letter-spacing: 2px; color: #aaa; text-transform: uppercase; margin-bottom: 12px; }
+
+    .obs-item { border-bottom: 1px solid #f0f0f0; padding-bottom: 14px; margin-bottom: 14px; }
+    .obs-meta { font-size: 11px; color: #aaa; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .obs-tag { font-size: 10px; border: 1px solid #ddd; border-radius: 2px; padding: 1px 5px; color: #888; }
+    .obs-text { font-size: 14px; line-height: 1.6; color: #222; }
+    .edit-btn { font-size: 10px; color: #aaa; cursor: pointer; background: none; border: none; font-family: inherit; text-decoration: underline; padding: 0; }
+
+    .nav-links { padding: 8px 24px 0; display: flex; gap: 20px; }
+    .link-btn { font-size: 13px; color: #888; cursor: pointer; background: none; border: none; font-family: inherit; text-decoration: underline; padding: 0; }
+
+    .search-input { width: 100%; border: none; border-bottom: 1px solid #ddd; outline: none; font-size: 13px; font-family: inherit; padding: 8px 0; background: transparent; margin-bottom: 16px; }
+
+    .empty-state { color: #bbb; font-size: 13px; text-align: center; padding: 32px 0; line-height: 1.8; }
+
+    textarea { width: 100%; border: none; border-bottom: 1px solid #ddd; outline: none; font-size: 16px; line-height: 1.7; font-family: inherit; resize: none; padding: 12px 0; background: transparent; -webkit-appearance: none; min-height: 160px; }
+    .char-count { font-size: 11px; color: #bbb; text-align: right; margin-top: 4px; }
+
+    .subtype-label { font-size: 12px; color: #aaa; margin-bottom: 6px; }
+    .subtype-row { display: flex; gap: 10px; margin-top: 16px; margin-bottom: 0; }
+    .subtype-btn { border: 1px solid #ddd; border-radius: 3px; padding: 7px 16px; font-size: 13px; cursor: pointer; background: #fff; color: #888; font-family: inherit; }
+    .subtype-btn.active { background: #111; color: #fff; border-color: #111; }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 20px; }
+    .btn-primary { border: 1px solid #111; border-radius: 3px; padding: 10px 22px; font-size: 14px; cursor: pointer; background: #111; color: #fff; font-family: inherit; }
+    .btn-primary:disabled { opacity: 0.35; cursor: default; }
+    .btn-ghost { border: 1px solid #ddd; border-radius: 3px; padding: 10px 22px; font-size: 14px; cursor: pointer; background: #fff; color: #111; font-family: inherit; }
+
+    .saved-msg { font-size: 13px; color: #888; margin-top: 12px; }
+    .saved-block { padding-top: 20px; }
+    .saved-block p { font-size: 14px; color: #555; margin-bottom: 20px; line-height: 1.6; }
+
+    .stat-row { display: flex; justify-content: space-between; border-bottom: 1px solid #f0f0f0; padding: 10px 0; font-size: 14px; }
+    .stat-num { font-weight: bold; }
+
+    .reflection { background: #fafafa; border: 1px solid #eee; border-radius: 4px; padding: 14px 16px; margin-top: 16px; font-size: 13px; color: #555; line-height: 1.6; font-style: italic; }
+    .reflection-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #bbb; margin-bottom: 8px; font-style: normal; }
+
+    .export-opts { display: flex; gap: 12px; margin-bottom: 24px; }
+    .export-opt { border: 1px solid #ddd; border-radius: 3px; padding: 8px 18px; font-size: 13px; cursor: pointer; background: #fff; color: #888; font-family: inherit; }
+    .export-opt.active { background: #111; color: #fff; border-color: #111; }
+    .export-desc { font-size: 13px; color: #888; margin-bottom: 24px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <header>
+      <h1>Observe</h1>
+    </header>
+    <div class="section">
+      <div class="count-big" id="today-count">0</div>
+      <div class="count-label">observations today</div>
+    </div>
+    <div class="lens-grid">
+      <button class="lens-btn" onclick="openAdd('see')"><span class="lens-icon">👁</span> See</button>
+      <button class="lens-btn" onclick="openAdd('hear')"><span class="lens-icon">👂</span> Hear</button>
+      <button class="lens-btn" onclick="openAdd('think')"><span class="lens-icon">🧠</span> Think</button>
+      <button class="lens-btn" onclick="openAdd('friction')"><span class="lens-icon">⚠</span> Friction</button>
+    </div>
+    <div class="section" style="margin-top:28px">
+      <div class="section-title">Recent — Last 30 Days</div>
+      <input class="search-input" id="search-input" placeholder="Search observations..." oninput="renderRecent()" />
+      <div id="recent-list"></div>
+    </div>
+    <div class="nav-links">
+      <button class="link-btn" onclick="showScreen('review')">Review</button>
+      <button class="link-btn" onclick="showScreen('export')">Export</button>
+      <button class="link-btn" id="archive-link" style="display:none" onclick="showScreen('archive')">Archive</button>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div id="screen-add" class="screen">
+    <header>
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h1 id="add-title" style="font-size:15px"></h1>
+      <div class="header-spacer"></div>
+    </header>
+    <div class="section">
+      <div id="friction-subtype" style="display:none">
+        <div class="subtype-label">Subtype (optional)</div>
+        <div class="subtype-row">
+          <button class="subtype-btn" id="btn-operational" onclick="toggleSubtype('Operational')">Operational</button>
+          <button class="subtype-btn" id="btn-human" onclick="toggleSubtype('Human')">Human</button>
+        </div>
+        <div style="height:20px"></div>
+      </div>
+      <div id="add-form">
+        <textarea id="obs-textarea" placeholder="What did you notice?" maxlength="500" oninput="updateCharCount()"></textarea>
+        <div class="char-count"><span id="char-remaining">500</span> remaining</div>
+        <div class="btn-row">
+          <button class="btn-primary" id="save-btn" onclick="saveObs()" disabled>Save</button>
+          <button class="btn-ghost" onclick="showScreen('home')">Cancel</button>
+        </div>
+      </div>
+      <div id="saved-block" class="saved-block" style="display:none">
+        <p>Saved.</p>
+        <div class="btn-row">
+          <button class="btn-primary" id="another-btn" onclick="resetAdd()"></button>
+          <button class="btn-ghost" onclick="showScreen('home')">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW -->
+  <div id="screen-review" class="screen">
+    <header>
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h1>Review</h1>
+      <div class="header-spacer"></div>
+    </header>
+    <div class="section">
+      <div class="section-title">Counts</div>
+      <div id="review-counts"></div>
+      <div class="section-title" style="margin-top:28px">By Lens — Last 30 Days</div>
+      <div id="review-lens"></div>
+      <div class="reflection">
+        <div class="reflection-label">Reflect</div>
+        <div id="reflection-prompt"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+  <div id="screen-export" class="screen">
+    <header>
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h1>Export</h1>
+      <div class="header-spacer"></div>
+    </header>
+    <div class="section">
+      <div class="section-title">Format</div>
+      <div class="export-opts">
+        <button class="export-opt active" id="opt-text" onclick="setExportFormat('text')">Clean Text</button>
+        <button class="export-opt" id="opt-csv" onclick="setExportFormat('csv')">CSV</button>
+      </div>
+      <div class="export-desc" id="export-desc">Grouped by date. Readable in any text editor, Notion, or Obsidian.</div>
+      <button class="btn-primary" onclick="doExport()">Export <span id="export-count">0</span> observations</button>
+      <div class="saved-msg" id="export-msg"></div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE -->
+  <div id="screen-archive" class="screen">
+    <header>
+      <button class="back-btn" onclick="showScreen('home')">← Back</button>
+      <h1>Archive</h1>
+      <div class="header-spacer"></div>
+    </header>
+    <div class="section">
+      <div class="section-title" id="archive-title"></div>
+      <div id="archive-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const LENSES = {
+    see:      { label: "See",      icon: "👁" },
+    hear:     { label: "Hear",     icon: "👂" },
+    think:    { label: "Think",    icon: "🧠" },
+    friction: { label: "Friction", icon: "⚠" },
+  };
+
+  const REFLECTIONS = [
+    "Which lens did you use least this week?",
+    "Was there a moment today you almost missed something?",
+    "What surprised you most recently?",
+    "What did you notice that others around you seemed to miss?",
+    "Which observation changed how you thought about something?",
+    "Where did friction reveal something useful?",
+    "What did you hear that you usually filter out?",
+  ];
+
+  let observations = [];
+  let activeLens = null;
+  let activeSubtype = null;
+  let editId = null;
+  let exportFormat = "text";
+
+  // ── Storage ──
+  function load() {
+    try {
+      const raw = localStorage.getItem("observe-obs");
+      if (raw) observations = JSON.parse(raw);
+    } catch {}
+  }
+  function save() {
+    try { localStorage.setItem("observe-obs", JSON.stringify(observations)); } catch {}
+  }
+
+  // ── Helpers ──
+  function localDateKey(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }
+  function isToday(ts) { return localDateKey(ts) === localDateKey(Date.now()); }
+  function isWithin7(ts) { return Date.now() - ts < 7*24*60*60*1000; }
+  function isWithin30(ts) { return Date.now() - ts < 30*24*60*60*1000; }
+  function fmtDate(ts) {
+    return new Date(ts).toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" });
+  }
+  function fmtTime(ts) {
+    return new Date(ts).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" });
+  }
+  function canEdit(obs) { return Date.now() - obs.timestamp < 5*60*1000; }
+
+  // ── Screens ──
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-" + id).classList.add("active");
+    if (id === "home") renderHome();
+    if (id === "review") renderReview();
+    if (id === "archive") renderArchive();
+    if (id === "export") renderExport();
+    window.scrollTo(0, 0);
+  }
+
+  // ── Home ──
+  function renderHome() {
+    const today = observations.filter(o => isToday(o.timestamp));
+    document.getElementById("today-count").textContent = today.length;
+
+    const archive = observations.filter(o => !isWithin30(o.timestamp));
+    const archiveLink = document.getElementById("archive-link");
+    if (archive.length > 0) {
+      archiveLink.style.display = "";
+      archiveLink.textContent = `Archive (${archive.length})`;
+    } else {
+      archiveLink.style.display = "none";
+    }
+    renderRecent();
+  }
+
+  function renderRecent() {
+    const q = document.getElementById("search-input").value.toLowerCase();
+    const recent = observations.filter(o => isWithin30(o.timestamp));
+    const filtered = q ? recent.filter(o => o.text.toLowerCase().includes(q)) : recent;
+    const el = document.getElementById("recent-list");
+    if (filtered.length === 0) {
+      el.innerHTML = `<div class="empty-state">No observations yet.<br>Tap a lens to begin.</div>`;
+      return;
+    }
+    el.innerHTML = filtered.slice(0, 20).map(o => {
+      const l = LENSES[o.lens];
+      const editHtml = canEdit(o) ? `<button class="edit-btn" onclick="openEdit('${o.id}')">edit</button>` : "";
+      const subHtml = o.subtype ? `<span class="obs-tag">${o.subtype}</span>` : "";
+      return `<div class="obs-item">
+        <div class="obs-meta">${l.icon} ${l.label} ${subHtml} <span>${fmtDate(o.timestamp)}, ${fmtTime(o.timestamp)}</span> ${editHtml}</div>
+        <div class="obs-text">${escHtml(o.text)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  // ── Add ──
+  function openAdd(lensId) {
+    activeLens = lensId;
+    activeSubtype = null;
+    editId = null;
+    document.getElementById("add-title").textContent = LENSES[lensId].icon + " " + LENSES[lensId].label;
+    document.getElementById("obs-textarea").value = "";
+    document.getElementById("char-remaining").textContent = "500";
+    document.getElementById("save-btn").disabled = true;
+    document.getElementById("add-form").style.display = "";
+    document.getElementById("saved-block").style.display = "none";
+    document.getElementById("another-btn").textContent = "+ Another " + LENSES[lensId].label;
+
+    const frEl = document.getElementById("friction-subtype");
+    if (lensId === "friction") {
+      frEl.style.display = "";
+      document.getElementById("btn-operational").classList.remove("active");
+      document.getElementById("btn-human").classList.remove("active");
+    } else {
+      frEl.style.display = "none";
+    }
+    showScreen("add");
+    setTimeout(() => document.getElementById("obs-textarea").focus(), 100);
+  }
+
+  function openEdit(id) {
+    const obs = observations.find(o => o.id === id);
+    if (!obs || !canEdit(obs)) return;
+    activeLens = obs.lens;
+    activeSubtype = obs.subtype;
+    editId = id;
+    document.getElementById("add-title").textContent = LENSES[obs.lens].icon + " " + LENSES[obs.lens].label;
+    document.getElementById("obs-textarea").value = obs.text;
+    document.getElementById("char-remaining").textContent = 500 - obs.text.length;
+    document.getElementById("save-btn").disabled = false;
+    document.getElementById("add-form").style.display = "";
+    document.getElementById("saved-block").style.display = "none";
+
+    const frEl = document.getElementById("friction-subtype");
+    if (obs.lens === "friction") {
+      frEl.style.display = "";
+      document.getElementById("btn-operational").classList.toggle("active", obs.subtype === "Operational");
+      document.getElementById("btn-human").classList.toggle("active", obs.subtype === "Human");
+    } else {
+      frEl.style.display = "none";
+    }
+    showScreen("add");
+  }
+
+  function toggleSubtype(t) {
+    activeSubtype = activeSubtype === t ? null : t;
+    document.getElementById("btn-operational").classList.toggle("active", activeSubtype === "Operational");
+    document.getElementById("btn-human").classList.toggle("active", activeSubtype === "Human");
+  }
+
+  function updateCharCount() {
+    const val = document.getElementById("obs-textarea").value;
+    document.getElementById("char-remaining").textContent = 500 - val.length;
+    document.getElementById("save-btn").disabled = val.trim().length === 0;
+  }
+
+  function saveObs() {
+    const text = document.getElementById("obs-textarea").value.trim();
+    if (!text) return;
+    if (editId) {
+      observations = observations.map(o => o.id === editId ? { ...o, text, subtype: activeSubtype } : o);
+    } else {
+      observations.unshift({ id: Date.now().toString(), timestamp: Date.now(), lens: activeLens, subtype: activeLens === "friction" ? activeSubtype : null, text });
+    }
+    save();
+    document.getElementById("add-form").style.display = "none";
+    document.getElementById("saved-block").style.display = "";
+  }
+
+  function resetAdd() {
+    activeSubtype = null;
+    editId = null;
+    document.getElementById("obs-textarea").value = "";
+    document.getElementById("char-remaining").textContent = "500";
+    document.getElementById("save-btn").disabled = true;
+    document.getElementById("add-form").style.display = "";
+    document.getElementById("saved-block").style.display = "none";
+    if (activeLens === "friction") {
+      document.getElementById("btn-operational").classList.remove("active");
+      document.getElementById("btn-human").classList.remove("active");
+    }
+    setTimeout(() => document.getElementById("obs-textarea").focus(), 100);
+  }
+
+  // ── Review ──
+  function renderReview() {
+    const recent = observations.filter(o => isWithin30(o.timestamp));
+    const week = observations.filter(o => isWithin7(o.timestamp));
+    const today = observations.filter(o => isToday(o.timestamp));
+
+    document.getElementById("review-counts").innerHTML = [
+      { label: "Today", count: today.length },
+      { label: "This week", count: week.length },
+      { label: "Last 30 days", count: recent.length },
+    ].map(r => `<div class="stat-row"><span>${r.label}</span><span class="stat-num">${r.count}</span></div>`).join("");
+
+    document.getElementById("review-lens").innerHTML = Object.entries(LENSES).map(([id, l]) => {
+      const count = recent.filter(o => o.lens === id).length;
+      return `<div class="stat-row"><span>${l.icon} ${l.label}</span><span class="stat-num">${count}</span></div>`;
+    }).join("");
+
+    document.getElementById("reflection-prompt").textContent = REFLECTIONS[new Date().getDay() % REFLECTIONS.length];
+  }
+
+  // ── Export ──
+  function renderExport() {
+    const recent = observations.filter(o => isWithin30(o.timestamp));
+    document.getElementById("export-count").textContent = recent.length;
+  }
+
+  function setExportFormat(f) {
+    exportFormat = f;
+    document.getElementById("opt-text").classList.toggle("active", f === "text");
+    document.getElementById("opt-csv").classList.toggle("active", f === "csv");
+    document.getElementById("export-desc").textContent = f === "text"
+      ? "Grouped by date. Readable in any text editor, Notion, or Obsidian."
+      : "Columns: Date, Time, Lens, Subtype, Text. Compatible with Excel, Google Sheets, Notion.";
+  }
+
+  function doExport() {
+    const recent = observations.filter(o => isWithin30(o.timestamp));
+    let content, filename;
+    if (exportFormat === "text") {
+      const grouped = {};
+      recent.forEach(o => { const d = fmtDate(o.timestamp); if (!grouped[d]) grouped[d] = []; grouped[d].push(o); });
+      content = Object.entries(grouped).map(([date, obs]) => {
+        const lines = obs.map(o => {
+          const tag = o.subtype ? `(${cap(o.lens)} – ${o.subtype})` : `(${cap(o.lens)})`;
+          return `• ${tag} ${o.text}`;
+        }).join("\n");
+        return `${date}\n${lines}`;
+      }).join("\n\n");
+      filename = "observe.txt";
+    } else {
+      const rows = recent.map(o => `${new Date(o.timestamp).toLocaleDateString("en-GB")},${fmtTime(o.timestamp)},${o.lens},${o.subtype||"},"${o.text.replace(/"/g,'""')}"`);
+      content = ["Date,Time,Lens,Subtype,Text", ...rows].join("\n");
+      filename = "observe.csv";
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
+    a.download = filename;
+    a.click();
+    const msg = document.getElementById("export-msg");
+    msg.textContent = "Exported.";
+    setTimeout(() => msg.textContent = "", 2000);
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // ── Archive ──
+  function renderArchive() {
+    const arch = observations.filter(o => !isWithin30(o.timestamp));
+    document.getElementById("archive-title").textContent = `Older than 30 days — ${arch.length} observations`;
+    const el = document.getElementById("archive-list");
+    if (arch.length === 0) {
+      el.innerHTML = `<div class="empty-state">Nothing here yet.</div>`;
+      return;
+    }
+    el.innerHTML = arch.map(o => {
+      const l = LENSES[o.lens];
+      const subHtml = o.subtype ? `<span class="obs-tag">${o.subtype}</span>` : "";
+      return `<div class="obs-item">
+        <div class="obs-meta">${l.icon} ${l.label} ${subHtml} <span>${fmtDate(o.timestamp)}, ${fmtTime(o.timestamp)}</span></div>
+        <div class="obs-text">${escHtml(o.text)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  // ── Init ──
+  load();
+  renderHome();
+</script>
+</body>
+</html>
